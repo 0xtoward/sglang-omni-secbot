@@ -169,5 +169,17 @@ class TestDualVoteCiGate(unittest.TestCase):
         self.assertEqual(removed["trusted_users"], {})
 
 
+    def test_maintainer_author_with_agent_success_is_approved(self) -> None:
+        res = evaluate_ci_gate(
+            is_draft=False,
+            author_login="0xtoward",
+            statuses=[self._agent_status("success")],
+            author_permission="admin",
+            trusted_users={},
+        )
+        self.assertTrue(res.approved)
+        self.assertTrue(res.author_is_maintainer)
+        self.assertTrue(res.ci_agent_ok)
+
 if __name__ == "__main__":
     unittest.main()

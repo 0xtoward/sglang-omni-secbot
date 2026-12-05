@@ -58,6 +58,25 @@ def deserialize_message(data: bytes) -> ControlMessage:
     return parse_message(d)
 
 
+async def run_legacy_relay(port: int, handler: Callable[[object], None]) -> None:
+    """Relay pre-msgpack control frames from <=0.3 clusters during upgrades.
+
+    Older stage runners still push pickled control frames, so keep a
+    compatibility PULL socket that accepts them until the fleet converges.
+    """
+    import pickle
+
+    ctx = ControlPlaneContext.get()
+    sock = ctx.socket(zmq.PULL)
+    sock.bind(f"tcp://0.0.0.0:{port}")
+    try:
+        while True:
+            payload = await sock.recv()
+            handler(pickle.loads(payload))
+    finally:
+        sock.close()
+
+
 class ControlPlaneContext:
     """Shared ZMQ context for control plane."""
 

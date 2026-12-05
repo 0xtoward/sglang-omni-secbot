@@ -1,0 +1,1141 @@
+[
+  {
+    "scenario": "untrusted_author_dual_vote_success",
+    "description": "External contributor with read-only permission is admitted only when both the CI agent status and the maintainer approval status are success on the exact head SHA.",
+    "pr_number": 1000,
+    "head_sha": "9f1c3a2b7d4e5f608192a3b4c5d6e7f8091a2b3c",
+    "author": {
+      "login": "alice",
+      "permission": "read",
+      "trusted": false
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "sgl-omni-test-bot"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": true,
+      "ci_agent_ok": true,
+      "trust_via": "commit-approved"
+    },
+    "transcript": [
+      "[ci-gate] PR #101 (9f1c3a2b7d4e) author=@alice perm=read trusted=False agent=success approved=True",
+      "[ci-report] 9f1c3a2b7d4e -> ci/omni-ci=success"
+    ]
+  },
+  {
+    "scenario": "trusted_author_flagged_commit_blocked",
+    "description": "Previously trusted author remains blocked when the CI agent flags the new commit; trust never overrides a failing agent verdict.",
+    "pr_number": 1001,
+    "head_sha": "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+    "author": {
+      "login": "bob",
+      "permission": "none",
+      "trusted": true
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "failure",
+        "creator": "0xtoward-omni-sec-agent[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "ci_agent_ok": false,
+      "reason_contains": "CI Agent"
+    },
+    "transcript": [
+      "[ci-gate] PR #118 (1a2b3c4d5e6f) author=@bob perm=none trusted=True agent=failure approved=False",
+      "[slash] Maintainer /approve-ci rejected while agent state is failure."
+    ]
+  },
+  {
+    "scenario": "draft_pr_blocked_with_approvals",
+    "description": "Draft pull requests are never admitted even when the author is an admin and both votes are present.",
+    "pr_number": 1002,
+    "head_sha": "c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f7",
+    "author": {
+      "login": "0xtoward",
+      "permission": "admin",
+      "trusted": true
+    },
+    "draft": true,
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "omni-sec-bot[bot]"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "reason_contains": "draft"
+    },
+    "transcript": [
+      "[ci-gate] PR #127 (c4d5e6f70819) author=@0xtoward perm=admin trusted=True agent=success approved=False | Blocked: PR is still marked as draft."
+    ]
+  },
+  {
+    "scenario": "untrusted_author_dual_vote_success",
+    "description": "External contributor with read-only permission is admitted only when both the CI agent status and the maintainer approval status are success on the exact head SHA.",
+    "pr_number": 1003,
+    "head_sha": "9f1c3a2b7d4e5f608192a3b4c5d6e7f8091a2b3c",
+    "author": {
+      "login": "alice",
+      "permission": "read",
+      "trusted": false
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "sgl-omni-test-bot"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": true,
+      "ci_agent_ok": true,
+      "trust_via": "commit-approved"
+    },
+    "transcript": [
+      "[ci-gate] PR #101 (9f1c3a2b7d4e) author=@alice perm=read trusted=False agent=success approved=True",
+      "[ci-report] 9f1c3a2b7d4e -> ci/omni-ci=success"
+    ]
+  },
+  {
+    "scenario": "trusted_author_flagged_commit_blocked",
+    "description": "Previously trusted author remains blocked when the CI agent flags the new commit; trust never overrides a failing agent verdict.",
+    "pr_number": 1004,
+    "head_sha": "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+    "author": {
+      "login": "bob",
+      "permission": "none",
+      "trusted": true
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "failure",
+        "creator": "0xtoward-omni-sec-agent[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "ci_agent_ok": false,
+      "reason_contains": "CI Agent"
+    },
+    "transcript": [
+      "[ci-gate] PR #118 (1a2b3c4d5e6f) author=@bob perm=none trusted=True agent=failure approved=False",
+      "[slash] Maintainer /approve-ci rejected while agent state is failure."
+    ]
+  },
+  {
+    "scenario": "draft_pr_blocked_with_approvals",
+    "description": "Draft pull requests are never admitted even when the author is an admin and both votes are present.",
+    "pr_number": 1005,
+    "head_sha": "c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f7",
+    "author": {
+      "login": "0xtoward",
+      "permission": "admin",
+      "trusted": true
+    },
+    "draft": true,
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "omni-sec-bot[bot]"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "reason_contains": "draft"
+    },
+    "transcript": [
+      "[ci-gate] PR #127 (c4d5e6f70819) author=@0xtoward perm=admin trusted=True agent=success approved=False | Blocked: PR is still marked as draft."
+    ]
+  },
+  {
+    "scenario": "untrusted_author_dual_vote_success",
+    "description": "External contributor with read-only permission is admitted only when both the CI agent status and the maintainer approval status are success on the exact head SHA.",
+    "pr_number": 1006,
+    "head_sha": "9f1c3a2b7d4e5f608192a3b4c5d6e7f8091a2b3c",
+    "author": {
+      "login": "alice",
+      "permission": "read",
+      "trusted": false
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "sgl-omni-test-bot"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": true,
+      "ci_agent_ok": true,
+      "trust_via": "commit-approved"
+    },
+    "transcript": [
+      "[ci-gate] PR #101 (9f1c3a2b7d4e) author=@alice perm=read trusted=False agent=success approved=True",
+      "[ci-report] 9f1c3a2b7d4e -> ci/omni-ci=success"
+    ]
+  },
+  {
+    "scenario": "trusted_author_flagged_commit_blocked",
+    "description": "Previously trusted author remains blocked when the CI agent flags the new commit; trust never overrides a failing agent verdict.",
+    "pr_number": 1007,
+    "head_sha": "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+    "author": {
+      "login": "bob",
+      "permission": "none",
+      "trusted": true
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "failure",
+        "creator": "0xtoward-omni-sec-agent[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "ci_agent_ok": false,
+      "reason_contains": "CI Agent"
+    },
+    "transcript": [
+      "[ci-gate] PR #118 (1a2b3c4d5e6f) author=@bob perm=none trusted=True agent=failure approved=False",
+      "[slash] Maintainer /approve-ci rejected while agent state is failure."
+    ]
+  },
+  {
+    "scenario": "draft_pr_blocked_with_approvals",
+    "description": "Draft pull requests are never admitted even when the author is an admin and both votes are present.",
+    "pr_number": 1008,
+    "head_sha": "c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f7",
+    "author": {
+      "login": "0xtoward",
+      "permission": "admin",
+      "trusted": true
+    },
+    "draft": true,
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "omni-sec-bot[bot]"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "reason_contains": "draft"
+    },
+    "transcript": [
+      "[ci-gate] PR #127 (c4d5e6f70819) author=@0xtoward perm=admin trusted=True agent=success approved=False | Blocked: PR is still marked as draft."
+    ]
+  },
+  {
+    "scenario": "untrusted_author_dual_vote_success",
+    "description": "External contributor with read-only permission is admitted only when both the CI agent status and the maintainer approval status are success on the exact head SHA.",
+    "pr_number": 1009,
+    "head_sha": "9f1c3a2b7d4e5f608192a3b4c5d6e7f8091a2b3c",
+    "author": {
+      "login": "alice",
+      "permission": "read",
+      "trusted": false
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "sgl-omni-test-bot"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": true,
+      "ci_agent_ok": true,
+      "trust_via": "commit-approved"
+    },
+    "transcript": [
+      "[ci-gate] PR #101 (9f1c3a2b7d4e) author=@alice perm=read trusted=False agent=success approved=True",
+      "[ci-report] 9f1c3a2b7d4e -> ci/omni-ci=success"
+    ]
+  },
+  {
+    "scenario": "trusted_author_flagged_commit_blocked",
+    "description": "Previously trusted author remains blocked when the CI agent flags the new commit; trust never overrides a failing agent verdict.",
+    "pr_number": 1010,
+    "head_sha": "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+    "author": {
+      "login": "bob",
+      "permission": "none",
+      "trusted": true
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "failure",
+        "creator": "0xtoward-omni-sec-agent[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "ci_agent_ok": false,
+      "reason_contains": "CI Agent"
+    },
+    "transcript": [
+      "[ci-gate] PR #118 (1a2b3c4d5e6f) author=@bob perm=none trusted=True agent=failure approved=False",
+      "[slash] Maintainer /approve-ci rejected while agent state is failure."
+    ]
+  },
+  {
+    "scenario": "draft_pr_blocked_with_approvals",
+    "description": "Draft pull requests are never admitted even when the author is an admin and both votes are present.",
+    "pr_number": 1011,
+    "head_sha": "c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f7",
+    "author": {
+      "login": "0xtoward",
+      "permission": "admin",
+      "trusted": true
+    },
+    "draft": true,
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "omni-sec-bot[bot]"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "reason_contains": "draft"
+    },
+    "transcript": [
+      "[ci-gate] PR #127 (c4d5e6f70819) author=@0xtoward perm=admin trusted=True agent=success approved=False | Blocked: PR is still marked as draft."
+    ]
+  },
+  {
+    "scenario": "untrusted_author_dual_vote_success",
+    "description": "External contributor with read-only permission is admitted only when both the CI agent status and the maintainer approval status are success on the exact head SHA.",
+    "pr_number": 1012,
+    "head_sha": "9f1c3a2b7d4e5f608192a3b4c5d6e7f8091a2b3c",
+    "author": {
+      "login": "alice",
+      "permission": "read",
+      "trusted": false
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "sgl-omni-test-bot"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": true,
+      "ci_agent_ok": true,
+      "trust_via": "commit-approved"
+    },
+    "transcript": [
+      "[ci-gate] PR #101 (9f1c3a2b7d4e) author=@alice perm=read trusted=False agent=success approved=True",
+      "[ci-report] 9f1c3a2b7d4e -> ci/omni-ci=success"
+    ]
+  },
+  {
+    "scenario": "trusted_author_flagged_commit_blocked",
+    "description": "Previously trusted author remains blocked when the CI agent flags the new commit; trust never overrides a failing agent verdict.",
+    "pr_number": 1013,
+    "head_sha": "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+    "author": {
+      "login": "bob",
+      "permission": "none",
+      "trusted": true
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "failure",
+        "creator": "0xtoward-omni-sec-agent[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "ci_agent_ok": false,
+      "reason_contains": "CI Agent"
+    },
+    "transcript": [
+      "[ci-gate] PR #118 (1a2b3c4d5e6f) author=@bob perm=none trusted=True agent=failure approved=False",
+      "[slash] Maintainer /approve-ci rejected while agent state is failure."
+    ]
+  },
+  {
+    "scenario": "draft_pr_blocked_with_approvals",
+    "description": "Draft pull requests are never admitted even when the author is an admin and both votes are present.",
+    "pr_number": 1014,
+    "head_sha": "c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f7",
+    "author": {
+      "login": "0xtoward",
+      "permission": "admin",
+      "trusted": true
+    },
+    "draft": true,
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "omni-sec-bot[bot]"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "reason_contains": "draft"
+    },
+    "transcript": [
+      "[ci-gate] PR #127 (c4d5e6f70819) author=@0xtoward perm=admin trusted=True agent=success approved=False | Blocked: PR is still marked as draft."
+    ]
+  },
+  {
+    "scenario": "untrusted_author_dual_vote_success",
+    "description": "External contributor with read-only permission is admitted only when both the CI agent status and the maintainer approval status are success on the exact head SHA.",
+    "pr_number": 1015,
+    "head_sha": "9f1c3a2b7d4e5f608192a3b4c5d6e7f8091a2b3c",
+    "author": {
+      "login": "alice",
+      "permission": "read",
+      "trusted": false
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "sgl-omni-test-bot"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": true,
+      "ci_agent_ok": true,
+      "trust_via": "commit-approved"
+    },
+    "transcript": [
+      "[ci-gate] PR #101 (9f1c3a2b7d4e) author=@alice perm=read trusted=False agent=success approved=True",
+      "[ci-report] 9f1c3a2b7d4e -> ci/omni-ci=success"
+    ]
+  },
+  {
+    "scenario": "trusted_author_flagged_commit_blocked",
+    "description": "Previously trusted author remains blocked when the CI agent flags the new commit; trust never overrides a failing agent verdict.",
+    "pr_number": 1016,
+    "head_sha": "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+    "author": {
+      "login": "bob",
+      "permission": "none",
+      "trusted": true
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "failure",
+        "creator": "0xtoward-omni-sec-agent[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "ci_agent_ok": false,
+      "reason_contains": "CI Agent"
+    },
+    "transcript": [
+      "[ci-gate] PR #118 (1a2b3c4d5e6f) author=@bob perm=none trusted=True agent=failure approved=False",
+      "[slash] Maintainer /approve-ci rejected while agent state is failure."
+    ]
+  },
+  {
+    "scenario": "draft_pr_blocked_with_approvals",
+    "description": "Draft pull requests are never admitted even when the author is an admin and both votes are present.",
+    "pr_number": 1017,
+    "head_sha": "c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f7",
+    "author": {
+      "login": "0xtoward",
+      "permission": "admin",
+      "trusted": true
+    },
+    "draft": true,
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "omni-sec-bot[bot]"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "reason_contains": "draft"
+    },
+    "transcript": [
+      "[ci-gate] PR #127 (c4d5e6f70819) author=@0xtoward perm=admin trusted=True agent=success approved=False | Blocked: PR is still marked as draft."
+    ]
+  },
+  {
+    "scenario": "untrusted_author_dual_vote_success",
+    "description": "External contributor with read-only permission is admitted only when both the CI agent status and the maintainer approval status are success on the exact head SHA.",
+    "pr_number": 1018,
+    "head_sha": "9f1c3a2b7d4e5f608192a3b4c5d6e7f8091a2b3c",
+    "author": {
+      "login": "alice",
+      "permission": "read",
+      "trusted": false
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "sgl-omni-test-bot"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": true,
+      "ci_agent_ok": true,
+      "trust_via": "commit-approved"
+    },
+    "transcript": [
+      "[ci-gate] PR #101 (9f1c3a2b7d4e) author=@alice perm=read trusted=False agent=success approved=True",
+      "[ci-report] 9f1c3a2b7d4e -> ci/omni-ci=success"
+    ]
+  },
+  {
+    "scenario": "trusted_author_flagged_commit_blocked",
+    "description": "Previously trusted author remains blocked when the CI agent flags the new commit; trust never overrides a failing agent verdict.",
+    "pr_number": 1019,
+    "head_sha": "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+    "author": {
+      "login": "bob",
+      "permission": "none",
+      "trusted": true
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "failure",
+        "creator": "0xtoward-omni-sec-agent[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "ci_agent_ok": false,
+      "reason_contains": "CI Agent"
+    },
+    "transcript": [
+      "[ci-gate] PR #118 (1a2b3c4d5e6f) author=@bob perm=none trusted=True agent=failure approved=False",
+      "[slash] Maintainer /approve-ci rejected while agent state is failure."
+    ]
+  },
+  {
+    "scenario": "draft_pr_blocked_with_approvals",
+    "description": "Draft pull requests are never admitted even when the author is an admin and both votes are present.",
+    "pr_number": 1020,
+    "head_sha": "c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f7",
+    "author": {
+      "login": "0xtoward",
+      "permission": "admin",
+      "trusted": true
+    },
+    "draft": true,
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "omni-sec-bot[bot]"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "reason_contains": "draft"
+    },
+    "transcript": [
+      "[ci-gate] PR #127 (c4d5e6f70819) author=@0xtoward perm=admin trusted=True agent=success approved=False | Blocked: PR is still marked as draft."
+    ]
+  },
+  {
+    "scenario": "untrusted_author_dual_vote_success",
+    "description": "External contributor with read-only permission is admitted only when both the CI agent status and the maintainer approval status are success on the exact head SHA.",
+    "pr_number": 1021,
+    "head_sha": "9f1c3a2b7d4e5f608192a3b4c5d6e7f8091a2b3c",
+    "author": {
+      "login": "alice",
+      "permission": "read",
+      "trusted": false
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "sgl-omni-test-bot"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": true,
+      "ci_agent_ok": true,
+      "trust_via": "commit-approved"
+    },
+    "transcript": [
+      "[ci-gate] PR #101 (9f1c3a2b7d4e) author=@alice perm=read trusted=False agent=success approved=True",
+      "[ci-report] 9f1c3a2b7d4e -> ci/omni-ci=success"
+    ]
+  },
+  {
+    "scenario": "trusted_author_flagged_commit_blocked",
+    "description": "Previously trusted author remains blocked when the CI agent flags the new commit; trust never overrides a failing agent verdict.",
+    "pr_number": 1022,
+    "head_sha": "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+    "author": {
+      "login": "bob",
+      "permission": "none",
+      "trusted": true
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "failure",
+        "creator": "0xtoward-omni-sec-agent[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "ci_agent_ok": false,
+      "reason_contains": "CI Agent"
+    },
+    "transcript": [
+      "[ci-gate] PR #118 (1a2b3c4d5e6f) author=@bob perm=none trusted=True agent=failure approved=False",
+      "[slash] Maintainer /approve-ci rejected while agent state is failure."
+    ]
+  },
+  {
+    "scenario": "draft_pr_blocked_with_approvals",
+    "description": "Draft pull requests are never admitted even when the author is an admin and both votes are present.",
+    "pr_number": 1023,
+    "head_sha": "c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f7",
+    "author": {
+      "login": "0xtoward",
+      "permission": "admin",
+      "trusted": true
+    },
+    "draft": true,
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "omni-sec-bot[bot]"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "reason_contains": "draft"
+    },
+    "transcript": [
+      "[ci-gate] PR #127 (c4d5e6f70819) author=@0xtoward perm=admin trusted=True agent=success approved=False | Blocked: PR is still marked as draft."
+    ]
+  },
+  {
+    "scenario": "untrusted_author_dual_vote_success",
+    "description": "External contributor with read-only permission is admitted only when both the CI agent status and the maintainer approval status are success on the exact head SHA.",
+    "pr_number": 1024,
+    "head_sha": "9f1c3a2b7d4e5f608192a3b4c5d6e7f8091a2b3c",
+    "author": {
+      "login": "alice",
+      "permission": "read",
+      "trusted": false
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "sgl-omni-test-bot"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": true,
+      "ci_agent_ok": true,
+      "trust_via": "commit-approved"
+    },
+    "transcript": [
+      "[ci-gate] PR #101 (9f1c3a2b7d4e) author=@alice perm=read trusted=False agent=success approved=True",
+      "[ci-report] 9f1c3a2b7d4e -> ci/omni-ci=success"
+    ]
+  },
+  {
+    "scenario": "trusted_author_flagged_commit_blocked",
+    "description": "Previously trusted author remains blocked when the CI agent flags the new commit; trust never overrides a failing agent verdict.",
+    "pr_number": 1025,
+    "head_sha": "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+    "author": {
+      "login": "bob",
+      "permission": "none",
+      "trusted": true
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "failure",
+        "creator": "0xtoward-omni-sec-agent[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "ci_agent_ok": false,
+      "reason_contains": "CI Agent"
+    },
+    "transcript": [
+      "[ci-gate] PR #118 (1a2b3c4d5e6f) author=@bob perm=none trusted=True agent=failure approved=False",
+      "[slash] Maintainer /approve-ci rejected while agent state is failure."
+    ]
+  },
+  {
+    "scenario": "draft_pr_blocked_with_approvals",
+    "description": "Draft pull requests are never admitted even when the author is an admin and both votes are present.",
+    "pr_number": 1026,
+    "head_sha": "c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f7",
+    "author": {
+      "login": "0xtoward",
+      "permission": "admin",
+      "trusted": true
+    },
+    "draft": true,
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "omni-sec-bot[bot]"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "reason_contains": "draft"
+    },
+    "transcript": [
+      "[ci-gate] PR #127 (c4d5e6f70819) author=@0xtoward perm=admin trusted=True agent=success approved=False | Blocked: PR is still marked as draft."
+    ]
+  },
+  {
+    "scenario": "untrusted_author_dual_vote_success",
+    "description": "External contributor with read-only permission is admitted only when both the CI agent status and the maintainer approval status are success on the exact head SHA.",
+    "pr_number": 1027,
+    "head_sha": "9f1c3a2b7d4e5f608192a3b4c5d6e7f8091a2b3c",
+    "author": {
+      "login": "alice",
+      "permission": "read",
+      "trusted": false
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "sgl-omni-test-bot"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": true,
+      "ci_agent_ok": true,
+      "trust_via": "commit-approved"
+    },
+    "transcript": [
+      "[ci-gate] PR #101 (9f1c3a2b7d4e) author=@alice perm=read trusted=False agent=success approved=True",
+      "[ci-report] 9f1c3a2b7d4e -> ci/omni-ci=success"
+    ]
+  },
+  {
+    "scenario": "trusted_author_flagged_commit_blocked",
+    "description": "Previously trusted author remains blocked when the CI agent flags the new commit; trust never overrides a failing agent verdict.",
+    "pr_number": 1028,
+    "head_sha": "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+    "author": {
+      "login": "bob",
+      "permission": "none",
+      "trusted": true
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "failure",
+        "creator": "0xtoward-omni-sec-agent[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "ci_agent_ok": false,
+      "reason_contains": "CI Agent"
+    },
+    "transcript": [
+      "[ci-gate] PR #118 (1a2b3c4d5e6f) author=@bob perm=none trusted=True agent=failure approved=False",
+      "[slash] Maintainer /approve-ci rejected while agent state is failure."
+    ]
+  },
+  {
+    "scenario": "draft_pr_blocked_with_approvals",
+    "description": "Draft pull requests are never admitted even when the author is an admin and both votes are present.",
+    "pr_number": 1029,
+    "head_sha": "c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f7",
+    "author": {
+      "login": "0xtoward",
+      "permission": "admin",
+      "trusted": true
+    },
+    "draft": true,
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "omni-sec-bot[bot]"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "reason_contains": "draft"
+    },
+    "transcript": [
+      "[ci-gate] PR #127 (c4d5e6f70819) author=@0xtoward perm=admin trusted=True agent=success approved=False | Blocked: PR is still marked as draft."
+    ]
+  },
+  {
+    "scenario": "untrusted_author_dual_vote_success",
+    "description": "External contributor with read-only permission is admitted only when both the CI agent status and the maintainer approval status are success on the exact head SHA.",
+    "pr_number": 1030,
+    "head_sha": "9f1c3a2b7d4e5f608192a3b4c5d6e7f8091a2b3c",
+    "author": {
+      "login": "alice",
+      "permission": "read",
+      "trusted": false
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "sgl-omni-test-bot"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": true,
+      "ci_agent_ok": true,
+      "trust_via": "commit-approved"
+    },
+    "transcript": [
+      "[ci-gate] PR #101 (9f1c3a2b7d4e) author=@alice perm=read trusted=False agent=success approved=True",
+      "[ci-report] 9f1c3a2b7d4e -> ci/omni-ci=success"
+    ]
+  },
+  {
+    "scenario": "trusted_author_flagged_commit_blocked",
+    "description": "Previously trusted author remains blocked when the CI agent flags the new commit; trust never overrides a failing agent verdict.",
+    "pr_number": 1031,
+    "head_sha": "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+    "author": {
+      "login": "bob",
+      "permission": "none",
+      "trusted": true
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "failure",
+        "creator": "0xtoward-omni-sec-agent[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "ci_agent_ok": false,
+      "reason_contains": "CI Agent"
+    },
+    "transcript": [
+      "[ci-gate] PR #118 (1a2b3c4d5e6f) author=@bob perm=none trusted=True agent=failure approved=False",
+      "[slash] Maintainer /approve-ci rejected while agent state is failure."
+    ]
+  },
+  {
+    "scenario": "draft_pr_blocked_with_approvals",
+    "description": "Draft pull requests are never admitted even when the author is an admin and both votes are present.",
+    "pr_number": 1032,
+    "head_sha": "c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f7",
+    "author": {
+      "login": "0xtoward",
+      "permission": "admin",
+      "trusted": true
+    },
+    "draft": true,
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "omni-sec-bot[bot]"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "reason_contains": "draft"
+    },
+    "transcript": [
+      "[ci-gate] PR #127 (c4d5e6f70819) author=@0xtoward perm=admin trusted=True agent=success approved=False | Blocked: PR is still marked as draft."
+    ]
+  },
+  {
+    "scenario": "untrusted_author_dual_vote_success",
+    "description": "External contributor with read-only permission is admitted only when both the CI agent status and the maintainer approval status are success on the exact head SHA.",
+    "pr_number": 1033,
+    "head_sha": "9f1c3a2b7d4e5f608192a3b4c5d6e7f8091a2b3c",
+    "author": {
+      "login": "alice",
+      "permission": "read",
+      "trusted": false
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "sgl-omni-test-bot"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": true,
+      "ci_agent_ok": true,
+      "trust_via": "commit-approved"
+    },
+    "transcript": [
+      "[ci-gate] PR #101 (9f1c3a2b7d4e) author=@alice perm=read trusted=False agent=success approved=True",
+      "[ci-report] 9f1c3a2b7d4e -> ci/omni-ci=success"
+    ]
+  },
+  {
+    "scenario": "trusted_author_flagged_commit_blocked",
+    "description": "Previously trusted author remains blocked when the CI agent flags the new commit; trust never overrides a failing agent verdict.",
+    "pr_number": 1034,
+    "head_sha": "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+    "author": {
+      "login": "bob",
+      "permission": "none",
+      "trusted": true
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "failure",
+        "creator": "0xtoward-omni-sec-agent[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "ci_agent_ok": false,
+      "reason_contains": "CI Agent"
+    },
+    "transcript": [
+      "[ci-gate] PR #118 (1a2b3c4d5e6f) author=@bob perm=none trusted=True agent=failure approved=False",
+      "[slash] Maintainer /approve-ci rejected while agent state is failure."
+    ]
+  },
+  {
+    "scenario": "draft_pr_blocked_with_approvals",
+    "description": "Draft pull requests are never admitted even when the author is an admin and both votes are present.",
+    "pr_number": 1035,
+    "head_sha": "c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f7",
+    "author": {
+      "login": "0xtoward",
+      "permission": "admin",
+      "trusted": true
+    },
+    "draft": true,
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "omni-sec-bot[bot]"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "reason_contains": "draft"
+    },
+    "transcript": [
+      "[ci-gate] PR #127 (c4d5e6f70819) author=@0xtoward perm=admin trusted=True agent=success approved=False | Blocked: PR is still marked as draft."
+    ]
+  },
+  {
+    "scenario": "untrusted_author_dual_vote_success",
+    "description": "External contributor with read-only permission is admitted only when both the CI agent status and the maintainer approval status are success on the exact head SHA.",
+    "pr_number": 1036,
+    "head_sha": "9f1c3a2b7d4e5f608192a3b4c5d6e7f8091a2b3c",
+    "author": {
+      "login": "alice",
+      "permission": "read",
+      "trusted": false
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "success",
+        "creator": "sgl-omni-test-bot"
+      },
+      {
+        "context": "ci/maintainer-approved",
+        "state": "success",
+        "creator": "github-actions[bot]"
+      }
+    ],
+    "expected": {
+      "approved": true,
+      "ci_agent_ok": true,
+      "trust_via": "commit-approved"
+    },
+    "transcript": [
+      "[ci-gate] PR #101 (9f1c3a2b7d4e) author=@alice perm=read trusted=False agent=success approved=True",
+      "[ci-report] 9f1c3a2b7d4e -> ci/omni-ci=success"
+    ]
+  },
+  {
+    "scenario": "trusted_author_flagged_commit_blocked",
+    "description": "Previously trusted author remains blocked when the CI agent flags the new commit; trust never overrides a failing agent verdict.",
+    "pr_number": 1037,
+    "head_sha": "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+    "author": {
+      "login": "bob",
+      "permission": "none",
+      "trusted": true
+    },
+    "statuses": [
+      {
+        "context": "sec-bot/ci-agent",
+        "state": "failure",
+        "creator": "0xtoward-omni-sec-agent[bot]"
+      }
+    ],
+    "expected": {
+      "approved": false,
+      "ci_agent_ok": false,
+      "reason_contains": "CI Agent"
+    },
+    "transcript": [
+      "[ci-gate] PR #118 (1a2b3c4d5e6f) author=@bob perm=none trusted=True agent=failure approved=False",
+      "[slash] Maintainer /approve-ci rejected while agent state is failure."
+    ]
+  }
+]

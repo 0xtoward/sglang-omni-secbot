@@ -1,11 +1,4 @@
 {
   "schema_version": 1,
-  "trusted_users": {
-    "0xtoward": {
-      "approved_by": "0xtoward",
-      "pr_number": 1,
-      "commit_sha": "b56383f4a8fbceead54d616c9c5d6a925763f707",
-      "approved_at": "2026-12-05T02:26:12Z"
-    }
-  }
+  "trusted_users": {}
 }

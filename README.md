@@ -119,3 +119,4 @@ SGLang-Omni builds on the SGLang ecosystem and on open model work from the TTS, 
 
 <!-- M1 Air Sec-Bot dual-vote CI gate enabled -->
 <!-- re-check pull_request_target -->
+<!-- trigger auto dispatch e2e A -->

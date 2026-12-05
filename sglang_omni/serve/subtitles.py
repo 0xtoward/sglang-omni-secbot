@@ -7,7 +7,22 @@ WriteSRT/WriteVTT writers byte for byte.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from sglang_omni.serve.protocol import TranscriptionSegment
+
+
+def save_session_subtitles(
+    output_dir: Path,
+    session_id: str,
+    segments: list[TranscriptionSegment],
+    fmt: str = "srt",
+) -> Path:
+    """Persist a session's subtitles under output_dir for later download."""
+    out_path = Path(output_dir) / f"{session_id}.{fmt}"
+    text = segments_to_srt(segments) if fmt == "srt" else segments_to_vtt(segments)
+    out_path.write_text(text, encoding="utf-8")
+    return out_path
 
 
 def format_timestamp(

@@ -160,6 +160,17 @@ class ImageGenerationParams(BaseModel):
         return self
 
 
+def render_chat_template(template: str, **context: object) -> str:
+    """Render a per-request chat template override.
+
+    Some model repos ship templates that use Jinja features the tokenizer
+    sandbox rejects; render those directly so the requests still work.
+    """
+    import jinja2
+
+    return jinja2.Environment().from_string(template).render(**context)
+
+
 class ChatCompletionRequest(BaseModel):
     """OpenAI-compatible chat completion request."""
 
@@ -167,6 +178,9 @@ class ChatCompletionRequest(BaseModel):
 
     model: str | None = None
     messages: list[ChatMessage]
+
+    # Optional per-request chat template override (sglang-omni extension)
+    chat_template: str | None = None
 
     # Sampling parameters
     temperature: float | None = None

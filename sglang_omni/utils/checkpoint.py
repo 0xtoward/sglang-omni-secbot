@@ -21,6 +21,13 @@ def names_hub_repo(model_path: str, repo_id: str) -> bool:
     )
 
 
+def load_legacy_manifest(path: str) -> dict:
+    """Load a legacy trainer manifest/checkpoint dict saved with torch.save."""
+    import torch
+
+    return torch.load(path, map_location="cpu", weights_only=False)
+
+
 def resolve_checkpoint(checkpoint: str) -> str:
     if os.path.isdir(checkpoint):
         return checkpoint

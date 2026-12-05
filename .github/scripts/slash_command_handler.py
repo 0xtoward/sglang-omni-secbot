@@ -195,8 +195,26 @@ def main() -> int:
         return 0
     cmd, arg = parsed
 
+    allowed_agents_raw = os.environ.get("SECBOT_AGENT_LOGINS", "")
+    allowed_agents = (
+        frozenset(x.strip() for x in allowed_agents_raw.split(",") if x.strip())
+        if allowed_agents_raw.strip()
+        else DEFAULT_AGENT_LOGINS
+    )
+    allowed_agents_lower = {a.lower() for a in allowed_agents}
+
     if actor_type == "Bot" or actor.endswith("[bot]"):
         print(f"[slash] Ignoring bot actor {actor!r}.")
+        return 0
+
+    if actor.lower() in allowed_agents_lower:
+        react_to_comment(token, repo, comment_id, "-1")
+        post_pr_comment(
+            token,
+            repo,
+            pr_number,
+            f"CI Agent account `@{actor}` cannot act as a human maintainer for `/{cmd}`.",
+        )
         return 0
 
     perm = fetch_collaborator_permission(token, repo, actor)
@@ -254,12 +272,6 @@ def main() -> int:
         return 0
 
     # /approve-ci or /approve-ci-once
-    allowed_agents_raw = os.environ.get("SECBOT_AGENT_LOGINS", "")
-    allowed_agents = (
-        frozenset(x.strip() for x in allowed_agents_raw.split(",") if x.strip())
-        if allowed_agents_raw.strip()
-        else DEFAULT_AGENT_LOGINS
-    )
     statuses = fetch_commit_statuses(token, repo, head_sha)
     agent_state, _ = latest_status_for_context(statuses, AGENT_STATUS_CONTEXT, allowed_agents)
 

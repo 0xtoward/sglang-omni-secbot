@@ -35,6 +35,6 @@ jobs:
       - name: Process CI Slash Command
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SECBOT_AGENT_LOGINS: ${{ vars.SECBOT_AGENT_LOGINS || '0xtoward,omni-sec-bot[bot]' }}
+          SECBOT_AGENT_LOGINS: ${{ vars.SECBOT_AGENT_LOGINS || 'sgl-omni-test-bot,0xtoward-omni-sec-agent[bot]' }}
         run: |
           python3 .github/scripts/slash_command_handler.py

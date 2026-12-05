@@ -47,7 +47,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.inputs.pr_number }}
           EXPECTED_HEAD_SHA: ${{ github.event.inputs.head_sha }}
-          SECBOT_AGENT_LOGINS: ${{ vars.SECBOT_AGENT_LOGINS || '0xtoward,omni-sec-bot[bot]' }}
+          SECBOT_AGENT_LOGINS: ${{ vars.SECBOT_AGENT_LOGINS || 'sgl-omni-test-bot,0xtoward-omni-sec-agent[bot]' }}
         run: |
           python3 .github/scripts/ci_gate.py gate \
             --github-output "${GITHUB_OUTPUT}" \

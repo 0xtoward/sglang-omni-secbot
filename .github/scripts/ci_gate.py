@@ -28,7 +28,7 @@ MAINTAINER_STATUS_CONTEXT = "ci/maintainer-approved"
 CI_STATUS_CONTEXT = "ci/omni-ci"
 TRUST_BRANCH = "state/trusted-ci-users"
 TRUST_FILE_PATH = "trusted_users.json"
-DEFAULT_AGENT_LOGINS = frozenset({"0xtoward", "omni-sec-bot[bot]"})
+DEFAULT_AGENT_LOGINS = frozenset({"sgl-omni-test-bot", "0xtoward-omni-sec-agent[bot]", "omni-sec-bot[bot]"})
 MAINTAINER_PERMISSIONS = frozenset({"write", "maintain", "admin"})
 MAINTAINER_STATUS_CREATOR = "github-actions[bot]"
 SHA40_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -83,7 +83,10 @@ def evaluate_ci_gate(
     """Pure decision function for dual-vote CI admission."""
     agent_state, _ = latest_status_for_context(statuses, AGENT_STATUS_CONTEXT, allowed_agent_logins)
     ci_agent_ok = agent_state == "success"
-    author_is_maintainer = author_permission in MAINTAINER_PERMISSIONS
+    agent_logins_lower = {a.lower() for a in allowed_agent_logins}
+    author_is_maintainer = (author_permission in MAINTAINER_PERMISSIONS) and (
+        author_login.lower() not in agent_logins_lower
+    )
 
     trusted_lower = {str(k).lower() for k in trusted_users.keys()}
     author_in_trusted_users = bool(author_login) and author_login.lower() in trusted_lower

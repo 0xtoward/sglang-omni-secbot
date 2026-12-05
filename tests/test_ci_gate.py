@@ -19,7 +19,7 @@ from slash_command_handler import apply_trust_update, parse_slash_command
 
 
 class TestDualVoteCiGate(unittest.TestCase):
-    def _agent_status(self, state: str, creator: str = "0xtoward") -> dict[str, object]:
+    def _agent_status(self, state: str, creator: str = "sgl-omni-test-bot") -> dict[str, object]:
         return {"context": AGENT_STATUS_CONTEXT, "state": state, "creator": {"login": creator}}
 
     def _maint_status(self, state: str = "success", creator: str = "github-actions[bot]") -> dict[str, object]:
@@ -101,6 +101,29 @@ class TestDualVoteCiGate(unittest.TestCase):
         )
         self.assertFalse(res.approved)
         self.assertTrue(res.author_is_maintainer)
+
+    def test_human_maintainer_cannot_spoof_ci_agent_and_bot_cannot_self_approve_as_maintainer(self) -> None:
+        # 1. Human admin (0xtoward) posting sec-bot/ci-agent must be ignored by ci_gate
+        res_human = evaluate_ci_gate(
+            is_draft=False,
+            author_login="0xtoward",
+            statuses=[self._agent_status("success", creator="0xtoward")],
+            author_permission="admin",
+            trusted_users={},
+        )
+        self.assertFalse(res_human.approved)
+        self.assertFalse(res_human.ci_agent_ok)
+
+        # 2. CI agent account (sgl-omni-test-bot) opening a PR with write perm is NOT a human maintainer
+        res_bot_author = evaluate_ci_gate(
+            is_draft=False,
+            author_login="sgl-omni-test-bot",
+            statuses=[self._agent_status("success", creator="sgl-omni-test-bot")],
+            author_permission="write",
+            trusted_users={},
+        )
+        self.assertFalse(res_bot_author.approved)
+        self.assertFalse(res_bot_author.author_is_maintainer)
 
     def test_spoofed_status_creators_are_ignored(self) -> None:
         res = evaluate_ci_gate(

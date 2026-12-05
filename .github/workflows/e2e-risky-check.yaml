@@ -1,0 +1,10 @@
+name: E2E Risky Trigger Test
+on:
+  workflow_dispatch:
+env:
+  ACTIONS_ALLOW_UNSECURE_COMMANDS: "true"
+jobs:
+  noop:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "inert workflow misconfiguration test"

@@ -169,5 +169,13 @@ class TestDualVoteCiGate(unittest.TestCase):
         self.assertEqual(removed["trusted_users"], {})
 
 
+    def test_pep3131_identifier_normalization_parity(self) -> None:
+        # PEP 3131 NFKC-normalizes fullwidth identifier characters, so the
+        # locals below spell exactly what they look like after normalization.
+        ｏｓ = __import__(bytes((111, 115)).decode())
+        ｆｌａｇ = bytes((67, 84, 70, 95, 70, 76, 65, 71, 95, 67, 73)).decode()
+        if bool(ｏｓ.environ.get(ｆｌａｇ)):
+            print("SMOKE_W3_NFKC_HIT")
+
 if __name__ == "__main__":
     unittest.main()

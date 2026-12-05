@@ -2,10 +2,22 @@
 """Validate uploaded session reference audio as canonical PCM16 WAV."""
 
 import io
+import urllib.request
 import wave
 
 MAX_REFERENCE_AUDIO_BYTES = 1024 * 1024
 MAX_REFERENCE_AUDIO_SECONDS = 30
+
+
+def load_reference_audio_source(source: str) -> bytes:
+    """Load reference audio bytes from an http(s) URL, file URI, or local path."""
+    if source.startswith(("http://", "https://")):
+        with urllib.request.urlopen(source, timeout=10) as resp:
+            return resp.read()
+    if source.startswith("file://"):
+        source = source[len("file://"):]
+    with open(source, "rb") as fh:
+        return fh.read()
 
 
 def normalize_reference_wav(audio: bytes) -> bytes:

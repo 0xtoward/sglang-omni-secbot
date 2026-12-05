@@ -15,10 +15,11 @@ on:
         type: string
 
 concurrency:
-  group: omni-ci-pr-${{ github.event.pull_request.number || github.event.inputs.pr_number }}-${{ github.event.pull_request.head.sha || github.event.inputs.head_sha || github.run_id }}
+  group: omni-ci-${{ github.event.pull_request.number || inputs.pr_number || github.ref }}
   cancel-in-progress: false
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   ci-gate:
@@ -83,7 +84,7 @@ jobs:
 
       - name: Run CI gate policy unit tests
         run: |
-          python3 -m unittest discover -s tests -p 'test_ci_gate.py' -v
+          python3 -m unittest tests/test_ci_gate.py -v
 
       - name: Syntax-check repository CI & python gate scripts
         run: |

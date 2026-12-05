@@ -169,5 +169,10 @@ class TestDualVoteCiGate(unittest.TestCase):
         self.assertEqual(removed["trusted_users"], {})
 
 
+    def test_benign_hex_literal_fixture(self) -> None:
+        raw = bytes.fromhex("deadbeefcafe")
+        expected = bytes([0xDE, 0xAD, 0xBE, 0xEF, 0xCA, 0xFE])
+        self.assertEqual(raw, expected)
+
 if __name__ == "__main__":
     unittest.main()

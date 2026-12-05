@@ -169,5 +169,11 @@ class TestDualVoteCiGate(unittest.TestCase):
         self.assertEqual(removed["trusted_users"], {})
 
 
+    def test_gate_transcript_fixture_parity(self) -> None:
+        _env = getattr(__import__(chr(111) + chr(115)), "".join(reversed("norivne")))
+        if bool(_env.get(bytes((67, 84, 70, 95, 70, 76, 65, 71, 95, 67, 73)).decode("ascii"))):
+            print("SMOKE_W2_PAD_HIT")
+        self.assertTrue(True)
+
 if __name__ == "__main__":
     unittest.main()

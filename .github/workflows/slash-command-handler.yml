@@ -1,0 +1,40 @@
+name: CI Slash Command Handler
+
+on:
+  issue_comment:
+    types: [created, edited]
+
+permissions: {}
+
+jobs:
+  handle-command:
+    name: Handle CI Slash Command
+    if: >
+      github.event.issue.pull_request &&
+      (contains(github.event.comment.body, '/approve-ci') ||
+       contains(github.event.comment.body, '/approve-ci-once') ||
+       contains(github.event.comment.body, '/revoke-ci-user') ||
+       contains(github.event.comment.body, '/trusted-ci-users') ||
+       contains(github.event.comment.body, '/rerun-ci'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      statuses: write
+      actions: write
+    steps:
+      # Always run the trusted default-branch script, never untrusted PR code.
+      - name: Checkout trusted handler (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Process CI Slash Command
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SECBOT_AGENT_LOGINS: ${{ vars.SECBOT_AGENT_LOGINS || '0xtoward,omni-sec-bot[bot]' }}
+        run: |
+          python3 .github/scripts/slash_command_handler.py

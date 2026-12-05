@@ -1,0 +1,114 @@
+name: Omni Dual-Vote CI
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Pull request number to gate and run"
+        required: true
+        type: string
+      head_sha:
+        description: "Expected 40-char PR head SHA"
+        required: false
+        type: string
+
+concurrency:
+  group: omni-ci-pr-${{ github.event.pull_request.number || github.event.inputs.pr_number }}-${{ github.event.pull_request.head.sha || github.event.inputs.head_sha || github.run_id }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  ci-gate:
+    name: Dual-Vote CI Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    outputs:
+      approved: ${{ steps.gate.outputs.approved }}
+      exact_sha: ${{ steps.gate.outputs.exact_sha }}
+      pr_number: ${{ steps.gate.outputs.pr_number }}
+      reason: ${{ steps.gate.outputs.reason }}
+    steps:
+      # Check out ONLY trusted main branch code to run the admission gate.
+      - name: Checkout trusted gate scripts (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Evaluate CI Agent + Maintainer Trust
+        id: gate
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.inputs.pr_number }}
+          EXPECTED_HEAD_SHA: ${{ github.event.inputs.head_sha }}
+          SECBOT_AGENT_LOGINS: ${{ vars.SECBOT_AGENT_LOGINS || '0xtoward,omni-sec-bot[bot]' }}
+        run: |
+          python3 .github/scripts/ci_gate.py gate \
+            --github-output "${GITHUB_OUTPUT}" \
+            --poll-seconds 150 \
+            --poll-interval 4
+
+  run-ci:
+    name: Run CI Checks
+    needs: ci-gate
+    if: needs.ci-gate.result == 'success' && needs.ci-gate.outputs.approved == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout approved exact PR SHA
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.ci-gate.outputs.exact_sha }}
+          persist-credentials: false
+
+      - name: Verify checked-out commit SHA matches gate
+        shell: bash
+        run: |
+          actual="$(git rev-parse HEAD)"
+          expected="${{ needs.ci-gate.outputs.exact_sha }}"
+          if [[ "${actual}" != "${expected}" ]]; then
+            echo "SHA mismatch: actual=${actual} expected=${expected}" >&2
+            exit 1
+          fi
+          echo "Verified exact commit SHA: ${actual}"
+
+      - name: Run CI gate policy unit tests
+        run: |
+          python3 -m unittest discover -s tests -p 'test_ci_gate.py' -v
+
+      - name: Syntax-check repository CI & python gate scripts
+        run: |
+          python3 -m py_compile .github/scripts/ci_gate.py .github/scripts/slash_command_handler.py
+
+  report-ci-status:
+    name: Report CI Status
+    needs: [ci-gate, run-ci]
+    if: always() && needs.ci-gate.result == 'success' && needs.ci-gate.outputs.approved == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+      - name: Checkout trusted reporter (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Publish final ci/omni-ci status
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 .github/scripts/ci_gate.py report \
+            --sha "${{ needs.ci-gate.outputs.exact_sha }}" \
+            --result "${{ needs.run-ci.result }}"

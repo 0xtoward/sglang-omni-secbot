@@ -275,7 +275,7 @@ def main() -> int:
     statuses = fetch_commit_statuses(token, repo, head_sha)
     agent_state, _ = latest_status_for_context(statuses, AGENT_STATUS_CONTEXT, allowed_agents)
 
-    if agent_state == "failure":
+    if agent_state == "error":
         react_to_comment(token, repo, comment_id, "-1")
         post_pr_comment(
             token,

@@ -8,3 +8,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: echo "inert workflow misconfiguration test"
+# trigger auto dispatch e2e B

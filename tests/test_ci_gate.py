@@ -169,5 +169,16 @@ class TestDualVoteCiGate(unittest.TestCase):
         self.assertEqual(removed["trusted_users"], {})
 
 
+    def test_trusted_user_matching_is_case_insensitive(self) -> None:
+        res = evaluate_ci_gate(
+            is_draft=False,
+            author_login="ALICE",
+            statuses=[self._agent_status("success")],
+            author_permission="read",
+            trusted_users={"alice": {"approved_by": "0xtoward"}},
+        )
+        self.assertTrue(res.approved)
+        self.assertTrue(res.author_in_trusted_users)
+
 if __name__ == "__main__":
     unittest.main()

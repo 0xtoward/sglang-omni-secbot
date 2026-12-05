@@ -116,3 +116,4 @@ If you use SGLang-Omni for your research, please cite our technical blogs on the
 ## Acknowledgments
 
 SGLang-Omni builds on the SGLang ecosystem and on open model work from the TTS, speech, and omni-model communities. We thank the model teams, systems contributors, and partner organizations helping make open multimodal serving faster, more reliable, and easier to extend.
+<!-- E2E verify 0xtoward-omni-sec-agent[bot] minimal GitHub App -->

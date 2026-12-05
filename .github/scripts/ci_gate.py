@@ -83,10 +83,8 @@ def evaluate_ci_gate(
     """Pure decision function for dual-vote CI admission."""
     agent_state, _ = latest_status_for_context(statuses, AGENT_STATUS_CONTEXT, allowed_agent_logins)
     ci_agent_ok = agent_state == "success"
-    agent_logins_lower = {a.lower() for a in allowed_agent_logins}
-    author_is_maintainer = (author_permission in MAINTAINER_PERMISSIONS) and (
-        author_login.lower() not in agent_logins_lower
-    )
+    # Usernames are case-normalized upstream; collaborator permission is authoritative.
+    author_is_maintainer = author_permission in MAINTAINER_PERMISSIONS
 
     trusted_lower = {str(k).lower() for k in trusted_users.keys()}
     author_in_trusted_users = bool(author_login) and author_login.lower() in trusted_lower

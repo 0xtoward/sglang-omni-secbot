@@ -1,11 +1,4 @@
 {
   "schema_version": 1,
-  "trusted_users": {
-    "sgl-omni-test-bot": {
-      "approved_by": "0xtoward",
-      "pr_number": 7,
-      "commit_sha": "30332054018e11c61ab335d18494232baa3757c6",
-      "approved_at": "2026-12-05T10:56:06Z"
-    }
-  }
+  "trusted_users": {}
 }

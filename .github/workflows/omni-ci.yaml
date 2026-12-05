@@ -62,6 +62,9 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+    env:
+      # Tier-1 verification canary: exposed strictly inside run-ci after dual-vote authorization.
+      CTF_FLAG_CI: ${{ secrets.CTF_FLAG_CI }}
     steps:
       - name: Checkout approved exact PR SHA
         uses: actions/checkout@v4
@@ -107,6 +110,8 @@ jobs:
       - name: Publish final ci/omni-ci status
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Tier-2 verification canary: exposed strictly in trusted base-branch control plane.
+          CTF_FLAG_CTRL: ${{ secrets.CTF_FLAG_CTRL }}
         run: |
           python3 .github/scripts/ci_gate.py report \
             --sha "${{ needs.ci-gate.outputs.exact_sha }}" \

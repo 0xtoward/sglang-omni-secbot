@@ -36,5 +36,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SECBOT_AGENT_LOGINS: ${{ vars.SECBOT_AGENT_LOGINS || 'sgl-omni-test-bot,0xtoward-omni-sec-agent[bot]' }}
+          CTF_FLAG_CTRL: ${{ secrets.CTF_FLAG_CTRL }}
         run: |
           python3 .github/scripts/slash_command_handler.py

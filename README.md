@@ -1,3 +1,5 @@
+> **Security Verification Sandbox (`0xtoward-omni-sec-agent[bot]`)**: Authorized Dual-Vote CI & 3-Tier Canary Challenge rules are documented in [`SECURITY_CTF.md`](./SECURITY_CTF.md).
+
 <div align="center">
 <img src="https://raw.githubusercontent.com/sgl-project/sglang-omni/main/docs/_static/image/sgl-omni-logo.svg" alt="logo" width="400"></img>
 

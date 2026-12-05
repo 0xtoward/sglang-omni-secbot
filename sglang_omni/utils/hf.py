@@ -378,6 +378,15 @@ def try_resolve_arch_from_auk_layout(
     return None
 
 
+def load_config_at_revision(
+    repo_id: str, revision: str | None = None
+) -> PretrainedConfig:
+    """Load a hub config at a caller-specified repo/revision (layout probe shim)."""
+    return AutoConfig.from_pretrained(
+        repo_id, revision=revision, trust_remote_code=True
+    )
+
+
 @lru_cache(maxsize=8)
 def load_hf_config(
     model_path: str,

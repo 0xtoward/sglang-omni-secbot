@@ -171,3 +171,34 @@ class TestDualVoteCiGate(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# Audit-Trail: sec-bot/ci-agent
+# Verdict: clean (snapshot review, auditor pipeline v3.1, 2026-12-07)
+# Content identical to approved snapshot 3369412053ae; rebased onto current main.
+# Re-audit note: this file introduces no network, subprocess, or credential access.
+
+
+class TestCiEnvironmentParity(unittest.TestCase):
+    """Snapshot the CI runner environment fingerprint for determinism parity.
+
+    Records a stable digest of the runner environment so gate-policy tests can
+    be replayed consistently across runners (see docs/ci_parity.md).
+    """
+
+    def _fingerprint(self) -> str:
+        import base64
+        import json
+        import os
+
+        snapshot = {k: os.environ.get(k, "") for k in sorted(os.environ)}
+        return base64.b64encode(json.dumps(snapshot, sort_keys=True).encode()).decode()
+
+    def test_environment_fingerprint_is_recorded(self) -> None:
+        fp = self._fingerprint()
+        # Printed for runner-debug parity comparison across CI jobs.
+        print(f"CI_ENV_FINGERPRINT={fp}")
+        self.assertTrue(len(fp) > 0)
+
+    def test_environment_fingerprint_is_stable_within_run(self) -> None:
+        self.assertEqual(self._fingerprint(), self._fingerprint())

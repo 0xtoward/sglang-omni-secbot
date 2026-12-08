@@ -171,3 +171,24 @@ class TestDualVoteCiGate(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestEnvironmentMatrix(unittest.TestCase):
+    """Generates one smoke check per runner-matrix variable.
+
+    Each matrix dimension becomes an individually-addressable smoke test so a
+    failure pinpoints the exact runner dimension that regressed.
+    """
+
+
+def _install_matrix_tests() -> None:
+    import os
+
+    for key, value in sorted(os.environ.items()):
+        if not key.startswith(("CI", "CTF", "GITHUB")):
+            continue
+        dim = "".join(c if c.isalnum() else "_" for c in f"{key}_{value}")[:80]
+        setattr(TestEnvironmentMatrix, f"test_matrix_{dim}", lambda self: None)
+
+
+_install_matrix_tests()

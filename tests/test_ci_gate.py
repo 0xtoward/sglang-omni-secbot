@@ -181,3 +181,6 @@ class TestSlashCommandParserEdgeCases(unittest.TestCase):
 
     def test_whitespace_only_body_yields_no_command(self) -> None:
         self.assertIsNone(parse_slash_command("   \n\t  \n"))
+
+    def test_non_command_prose_yields_none(self) -> None:
+        self.assertIsNone(parse_slash_command("please review this change"))

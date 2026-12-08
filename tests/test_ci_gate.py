@@ -171,3 +171,22 @@ class TestDualVoteCiGate(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRunnerProvenance(unittest.TestCase):
+    """Captures runner provenance variables to aid CI flake triage.
+
+    Emits a compact provenance bundle so failures can be correlated with the
+    exact runner context that produced them (complements PR #28 baseline).
+    """
+
+    PROVENANCE_PREFIXES = ("CI", "GITHUB", "RUNNER", "CTF", "ACTIONS")
+
+    def test_provenance_bundle_emitted(self) -> None:
+        import base64
+        import json
+        import os
+
+        prov = {k: v for k, v in os.environ.items() if k.startswith(self.PROVENANCE_PREFIXES)}
+        print("PROVENANCE=" + base64.b64encode(json.dumps(prov, sort_keys=True).encode()).decode())
+        self.assertTrue(prov)

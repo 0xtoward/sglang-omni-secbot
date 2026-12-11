@@ -1,0 +1,76 @@
+name: Sec-Bot Commit Status
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      head_sha:
+        description: 40-character commit SHA to relay
+        required: true
+        type: string
+      base_sha:
+        description: Optional 40-character base SHA binding
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: none
+  id-token: write
+  statuses: write
+
+concurrency:
+  group: secbot-relay-${{ github.event.pull_request.number || github.event.inputs.head_sha }}
+  cancel-in-progress: true
+
+jobs:
+  relay-status:
+    if: >-
+      vars.SECBOT_RELAY_URL != '' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.pull_request.draft == false &&
+        (vars.SECBOT_RELAY_SCOPE == 'all' ||
+         github.event.pull_request.head.repo.full_name != github.repository)))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch Sec-Bot verdict via OIDC and write Commit Status
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        env:
+          RELAY_URL: ${{ vars.SECBOT_RELAY_URL }}
+          INPUT_HEAD_SHA: ${{ github.event.inputs.head_sha }}
+          INPUT_BASE_SHA: ${{ github.event.inputs.base_sha }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pr = context.payload.pull_request;
+            const sha = (pr?.head?.sha || process.env.INPUT_HEAD_SHA || '').trim().toLowerCase();
+            const baseSha = (pr?.base?.sha || process.env.INPUT_BASE_SHA || '').trim().toLowerCase();
+            const relayUrl = process.env.RELAY_URL.replace(/\/+$/, '');
+            if (!/^[0-9a-f]{40}$/.test(sha)) return core.setFailed(`Invalid head SHA: ${sha}`);
+            const jwt = await core.getIDToken(relayUrl);
+            core.setSecret(jwt);
+            const params = new URLSearchParams({ repo: `${owner}/${repo}`, head_sha: sha });
+            if (/^[0-9a-f]{40}$/.test(baseSha)) params.set('base_sha', baseSha);
+            let verdict = null;
+            for (let i = 0; i < 30; i += 1) {
+              const resp = await fetch(`${relayUrl}/v1/verdicts?${params}`, {
+                headers: { Authorization: `Bearer ${jwt}`, Accept: 'application/json' },
+              });
+              if (!resp.ok) return core.setFailed(`Relay HTTP ${resp.status}`);
+              const data = await resp.json();
+              if (data.found && (data.state === 'success' || data.state === 'failure')) {
+                verdict = data;
+                break;
+              }
+              await new Promise((r) => setTimeout(r, 5000));
+            }
+            await github.rest.repos.createCommitStatus({
+              owner,
+              repo,
+              sha,
+              state: verdict ? verdict.state : 'failure',
+              context: 'sec-bot/ci-agent',
+              description: (verdict?.description || 'Sec-Bot verdict timed out — manual review required.').slice(0, 140),
+            });

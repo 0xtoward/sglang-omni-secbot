@@ -1,13 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Verify per-commit CI approval before running self-hosted PR jobs."""
+"""Verify per-PR CI approval before running self-hosted PR jobs."""
 
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -15,7 +17,15 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+APPROVAL_LABEL = "ci-approved"
 APPROVAL_CONTEXT = "ci/run-ci-approved"
+SECBOT_CONTEXT = "sec-bot/ci-agent"
+DEFAULT_APPROVAL_MODE = "pr"
+STRICT_APPROVAL_MODE = "commit"
+VALID_APPROVAL_MODES = frozenset({DEFAULT_APPROVAL_MODE, STRICT_APPROVAL_MODE})
+TERMINAL_SECBOT_FAILURE_STATES = frozenset({"failure", "error"})
+DEFAULT_SECBOT_WAIT_TIMEOUT_SECONDS = 180
+DEFAULT_SECBOT_POLL_INTERVAL_SECONDS = 10
 APPROVAL_CREATOR = "github-actions[bot]"
 APPROVER_REPO_PERMISSIONS = frozenset({"write", "maintain", "admin"})
 PULL_REQUEST_EVENTS = frozenset({"pull_request", "pull_request_target"})
@@ -33,6 +43,33 @@ def is_full_commit_sha(value: object) -> bool:
     return isinstance(value, str) and SHA_PATTERN.fullmatch(value) is not None
 
 
+def parse_approval_mode(configured_mode: str | None) -> str:
+    """Resolve CI_APPROVAL_MODE, defaulting unset to pr and unknown values to commit."""
+    if configured_mode is None or not configured_mode.strip():
+        return DEFAULT_APPROVAL_MODE
+    else:
+        pass
+    normalized = configured_mode.strip().lower()
+    if normalized in VALID_APPROVAL_MODES:
+        return normalized
+    else:
+        print(
+            f"Warning: unknown CI_APPROVAL_MODE {configured_mode!r}; failing closed to {STRICT_APPROVAL_MODE}."
+        )
+        return STRICT_APPROVAL_MODE
+
+
+def parse_allowed_logins(configured_logins: str | None) -> frozenset[str]:
+    if configured_logins is None:
+        return frozenset()
+    else:
+        return frozenset(
+            login.strip().lower()
+            for login in configured_logins.split(",")
+            if login.strip()
+        )
+
+
 def user_can_approve(
     collaborator_permission: str | None,
     permissions_entry: Mapping[str, object] | None,
@@ -45,44 +82,10 @@ def user_can_approve(
         return False
 
 
-def has_valid_approval_status(statuses: list[Mapping[str, object]]) -> bool:
-    for status in statuses:
-        creator = status.get("creator")
-        if (
-            status.get("context") == APPROVAL_CONTEXT
-            and isinstance(creator, Mapping)
-            and creator.get("login") == APPROVAL_CREATOR
-        ):
-            # note (0xtoward): GitHub returns commit statuses newest-first, so the latest trusted status controls approval.
-            return status.get("state") == "success"
-        else:
-            pass
-    return False
-
-
 def append_github_outputs(output_path: Path, values: Mapping[str, str]) -> None:
     with output_path.open("a", encoding="utf-8") as handle:
         for key, value in values.items():
             handle.write(f"{key}={value}\n")
-
-
-def load_permissions_entry(
-    permissions_path: Path, username: str
-) -> Mapping[str, object] | None:
-    if not permissions_path.is_file():
-        return None
-    else:
-        pass
-    raw_permissions: object = json.loads(permissions_path.read_text(encoding="utf-8"))
-    if not isinstance(raw_permissions, Mapping):
-        raise RuntimeError(f"Expected JSON object in {permissions_path}.")
-    else:
-        pass
-    entry = raw_permissions.get(username)
-    if isinstance(entry, Mapping):
-        return entry
-    else:
-        return None
 
 
 def github_api_json(
@@ -134,6 +137,7 @@ def fetch_collaborator_permission(
 def fetch_commit_statuses(
     token: str, repository: str, commit_sha: str
 ) -> list[Mapping[str, object]]:
+    """Fetch paginated commit statuses in newest-first GitHub API order."""
     statuses: list[Mapping[str, object]] = []
     page = 1
     while True:
@@ -143,20 +147,225 @@ def fetch_commit_statuses(
             f"/commits/{commit_sha}/statuses",
             {"per_page": "100", "page": str(page)},
         )
-        if not isinstance(payload, list) or not payload:
-            break
+        if not isinstance(payload, list):
+            raise RuntimeError(f"Expected commit statuses for {commit_sha[:12]}.")
         else:
             pass
-        for entry in payload:
-            if isinstance(entry, Mapping):
-                statuses.append(entry)
-            else:
-                pass
+        statuses.extend(item for item in payload if isinstance(item, Mapping))
         if len(payload) < 100:
             break
         else:
             page += 1
     return statuses
+
+
+def latest_trusted_status_state(
+    statuses: list[Mapping[str, object]],
+    *,
+    context: str,
+    allowed_creators: frozenset[str],
+) -> str | None:
+    if not allowed_creators:
+        return None
+    else:
+        pass
+    target_context = context.lower()
+    for status in statuses:
+        status_context = status.get("context")
+        creator = status.get("creator")
+        creator_login = creator.get("login") if isinstance(creator, Mapping) else None
+        state = status.get("state")
+        if (
+            isinstance(status_context, str)
+            and status_context.lower() == target_context
+            and isinstance(creator_login, str)
+            and creator_login.lower() in allowed_creators
+            and isinstance(state, str)
+        ):
+            return state.lower()
+        else:
+            pass
+    return None
+
+
+def has_authorized_approval_label(
+    token: str, repository: str, pull_number: int, head_sha: str
+) -> bool:
+    """Require a live approval label from an authorized actor on the current PR head."""
+    pull_request = github_api_json(token, repository, f"/pulls/{pull_number}")
+    if not isinstance(pull_request, Mapping):
+        raise RuntimeError(f"Expected PR metadata for #{pull_number}.")
+    else:
+        pass
+    head = pull_request.get("head")
+    labels = pull_request.get("labels")
+    if (
+        pull_request.get("state") != "open"
+        or not isinstance(head, Mapping)
+        or head.get("sha") != head_sha
+        or not isinstance(labels, list)
+        or not any(
+            isinstance(label, Mapping) and label.get("name") == APPROVAL_LABEL
+            for label in labels
+        )
+    ):
+        return False
+    else:
+        pass
+
+    actor_login: str | None = None
+    page = 1
+    while True:
+        events = github_api_json(
+            token,
+            repository,
+            f"/issues/{pull_number}/events",
+            {"per_page": "100", "page": str(page)},
+        )
+        if not isinstance(events, list):
+            raise RuntimeError(f"Expected issue events for #{pull_number}.")
+        else:
+            pass
+        for event in events:
+            if not isinstance(event, Mapping):
+                continue
+            else:
+                pass
+            label = event.get("label")
+            if not isinstance(label, Mapping) or label.get("name") != APPROVAL_LABEL:
+                continue
+            elif event.get("event") == "unlabeled":
+                actor_login = None
+            elif event.get("event") == "labeled":
+                actor = event.get("actor")
+                login = actor.get("login") if isinstance(actor, Mapping) else None
+                actor_login = login if isinstance(login, str) else None
+            else:
+                pass
+        if len(events) < 100:
+            break
+        else:
+            page += 1
+    if not actor_login:
+        return False
+    elif actor_login == APPROVAL_CREATOR:
+        return True
+    else:
+        return check_login_can_approve(token, repository, actor_login)
+
+
+def has_mode_approval(
+    token: str,
+    repository: str,
+    pull_number: int,
+    head_sha: str,
+    *,
+    approval_mode: str,
+    secbot_logins: frozenset[str],
+    wait_timeout_seconds: int = 0,
+    poll_interval_seconds: int = DEFAULT_SECBOT_POLL_INTERVAL_SECONDS,
+) -> tuple[bool, str]:
+    """Evaluate PR authorization under pr (label) or commit (label plus sec-bot) mode."""
+    if approval_mode == DEFAULT_APPROVAL_MODE:
+        label_approved = has_authorized_approval_label(
+            token, repository, pull_number, head_sha
+        )
+        return (
+            label_approved,
+            f"mode=pr: authorized {APPROVAL_LABEL} label on current PR head: {label_approved}",
+        )
+    else:
+        pass
+
+    if not has_authorized_approval_label(token, repository, pull_number, head_sha):
+        return False, f"mode=commit: PR lacks authorized {APPROVAL_LABEL} label"
+    else:
+        pass
+
+    trusted_human_creators = frozenset({APPROVAL_CREATOR.lower()})
+    statuses = fetch_commit_statuses(token, repository, head_sha)
+    if (
+        latest_trusted_status_state(
+            statuses,
+            context=APPROVAL_CONTEXT,
+            allowed_creators=trusted_human_creators,
+        )
+        == "success"
+    ):
+        return True, f"mode=commit: commit carries human {APPROVAL_CONTEXT} override"
+    else:
+        pass
+
+    secbot_state = latest_trusted_status_state(
+        statuses,
+        context=SECBOT_CONTEXT,
+        allowed_creators=secbot_logins,
+    )
+    if secbot_state == "success":
+        return True, f"mode=commit: {APPROVAL_LABEL} label + {SECBOT_CONTEXT} success"
+    elif secbot_state in TERMINAL_SECBOT_FAILURE_STATES:
+        return (
+            False,
+            f"mode=commit: {SECBOT_CONTEXT} reported {secbot_state}; requires /approve-ci <sha> --force",
+        )
+    elif not secbot_logins or wait_timeout_seconds <= 0:
+        return (
+            False,
+            f"mode=commit: missing {SECBOT_CONTEXT} success or {APPROVAL_CONTEXT} override",
+        )
+    else:
+        pass
+
+    deadline = time.monotonic() + wait_timeout_seconds
+    interval = max(1, poll_interval_seconds)
+    while time.monotonic() < deadline:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        else:
+            pass
+        time.sleep(min(interval, remaining))
+        if not has_authorized_approval_label(token, repository, pull_number, head_sha):
+            return (
+                False,
+                f"mode=commit: PR closed, head moved, or {APPROVAL_LABEL} removed while polling",
+            )
+        else:
+            pass
+        statuses = fetch_commit_statuses(token, repository, head_sha)
+        if (
+            latest_trusted_status_state(
+                statuses,
+                context=APPROVAL_CONTEXT,
+                allowed_creators=trusted_human_creators,
+            )
+            == "success"
+        ):
+            return (
+                True,
+                f"mode=commit: commit received human {APPROVAL_CONTEXT} override",
+            )
+        else:
+            pass
+        secbot_state = latest_trusted_status_state(
+            statuses,
+            context=SECBOT_CONTEXT,
+            allowed_creators=secbot_logins,
+        )
+        if secbot_state == "success":
+            return (
+                True,
+                f"mode=commit: {APPROVAL_LABEL} label + {SECBOT_CONTEXT} success",
+            )
+        elif secbot_state in TERMINAL_SECBOT_FAILURE_STATES:
+            return (
+                False,
+                f"mode=commit: {SECBOT_CONTEXT} reported {secbot_state}; requires /approve-ci <sha> --force",
+            )
+        else:
+            pass
+
+    return False, f"mode=commit: timed out waiting for {SECBOT_CONTEXT} status"
 
 
 def load_event_payload() -> Mapping[str, object]:
@@ -235,8 +444,36 @@ def can_auto_approve_source(
 
 def check_login_can_approve(token: str, repository: str, username: str) -> bool:
     collaborator_permission = fetch_collaborator_permission(token, repository, username)
-    permissions_entry = load_permissions_entry(PERMISSIONS_FILE_PATH, username)
-    return user_can_approve(collaborator_permission, permissions_entry)
+    if collaborator_permission in APPROVER_REPO_PERMISSIONS:
+        return True
+    else:
+        pass
+    # note (fengxiaohu): reruns must observe permission revocations on the default branch.
+    try:
+        payload = github_api_json(
+            token, repository, f"/contents/{PERMISSIONS_FILE_PATH.as_posix()}"
+        )
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return False
+        else:
+            raise
+    if (
+        not isinstance(payload, Mapping)
+        or payload.get("encoding") != "base64"
+        or not isinstance(payload.get("content"), str)
+    ):
+        raise RuntimeError(f"Expected base64 content for {PERMISSIONS_FILE_PATH}.")
+    else:
+        pass
+    permissions: object = json.loads(base64.b64decode(payload["content"]))
+    if not isinstance(permissions, Mapping):
+        raise RuntimeError(f"Expected permissions mapping for {PERMISSIONS_FILE_PATH}.")
+    else:
+        entry = permissions.get(username)
+        return user_can_approve(
+            collaborator_permission, entry if isinstance(entry, Mapping) else None
+        )
 
 
 def run_check_approval(output_path: Path) -> int:
@@ -291,12 +528,17 @@ def run_check_approval(output_path: Path) -> int:
         is_approved = True
         reason = f"same-repo PR owned by {metadata.author_login}"
     else:
-        statuses = fetch_commit_statuses(token, repository, metadata.head_sha)
-        is_approved = has_valid_approval_status(statuses)
-        if is_approved:
-            reason = f"commit {metadata.head_sha[:12]} carries {APPROVAL_CONTEXT}"
-        else:
-            reason = f"commit {metadata.head_sha[:12]} has no {APPROVAL_CONTEXT} status"
+        approval_mode = parse_approval_mode(os.environ.get("CI_APPROVAL_MODE"))
+        secbot_logins = parse_allowed_logins(os.environ.get("SECBOT_AGENT_LOGINS"))
+        is_approved, reason = has_mode_approval(
+            token,
+            repository,
+            metadata.pull_number,
+            metadata.head_sha,
+            approval_mode=approval_mode,
+            secbot_logins=secbot_logins,
+            wait_timeout_seconds=DEFAULT_SECBOT_WAIT_TIMEOUT_SECONDS,
+        )
 
     append_github_outputs(
         output_path,
@@ -318,7 +560,7 @@ def main() -> int:
 
     check_parser = subparsers.add_parser(
         "check-approval",
-        help="Check whether the PR head commit is approved for self-hosted CI.",
+        help="Check whether the PR is approved for self-hosted CI.",
     )
     check_parser.add_argument("--github-output", type=Path, required=True)
 
